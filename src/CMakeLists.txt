@@ -4,6 +4,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 project(SecretShare LANGUAGES CXX VERSION 0.0.1 DESCRIPTION "C++ class to perform secret sharing")
 
+add_compile_options(-Wunused -Wnrvo)
+
+find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
+
 if(CMAKE_GENERATOR MATCHES "Ninja Multi-Config")
   set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
   set(CMAKE_DEFAULT_BUILD_TYPE "Release" CACHE STRING "" FORCE)

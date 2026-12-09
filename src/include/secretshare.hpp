@@ -2,6 +2,8 @@
 #ifndef SECRETSHARE_HPP__
 #define SECRETSHARE_HPP__
 
+#include <openssl/rand.h>
+
 #include <algorithm>
 #include <array>
 #include <climits>
@@ -68,11 +70,13 @@ namespace SecretShare {
         tempranbuf = std::make_shared_for_overwrite<uint8_t[]>(rbuflen);
 
         // FILL BUFFER WITH RANDOM DATA
-        std::random_device rd;
-        std::seed_seq randseed{rd(), rd(), rd(), rd(), rd(), rd(), rd(), rd()};
-        std::independent_bits_engine<std::mt19937, CHAR_BIT, uint8_t> randeng(randseed);
+        // We generate k_ - 1 blocks of ramdom data to act as the linear, qudratic, cubic etc.
+        // cofficients of the interpolating polynomial. The secret is the zero-degree (constant)
+        // coeffcient.
+        if ((RAND_bytes(tempranbuf.get(), rbuflen)) != 1) {
+          throw std::runtime_error("Generate random buffer failed");
+        }
 
-        std::generate_n(tempranbuf.get(), rbuflen, std::ref(randeng));
         ranptr = tempranbuf.get();
       }
 
@@ -90,7 +94,7 @@ namespace SecretShare {
       evaluatePolynomial(inputs, outputs, inCross, outCross, inPoints, outPoints, len);
     }
 
-    void join(std::vector<std::shared_ptr<uint8_t[]>> &inputs, std::size_t len,
+    void join(const std::vector<std::shared_ptr<uint8_t[]>> &inputs, std::size_t len,
               const std::vector<uint8_t> &inPoints, std::shared_ptr<uint8_t[]> &&output) {
       const std::vector<uint8_t> outPoints{0};
       std::vector<uint8_t> inCross(inputs.size());
